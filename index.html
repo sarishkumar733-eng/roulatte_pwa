@@ -1,146 +1,430 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="hi">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0f172a" />
+  <title>European Roulette PWA — Wheel, 1x & 10x</title>
   <link rel="manifest" href="./manifest.json" />
-  <title>Roulette PWA</title>
+  <meta name="theme-color" content="#0f172a" />
   <style>
+    :root {
+      --bg: #070b16;
+      --card: #11182c;
+      --panel: #0b1120;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --red: #dc2626;
+      --black: #1e293b;
+      --green: #16a34a;
+      --gold: #eab308;
+      --border: rgba(255, 255, 255, 0.1);
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
     body {
       margin: 0;
-      min-height: 100vh;
-      display: grid;
-      place-items: center;
-      font-family: system-ui, sans-serif;
-      background: #0f172a;
-      color: #f8fafc;
-    }
-    .card {
-      width: min(92vw, 380px);
-      padding: 24px;
-      border-radius: 18px;
-      background: #1e293b;
-      text-align: center;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
-    }
-    .wheel {
-      width: 170px;
-      height: 170px;
-      margin: 18px auto;
-      border-radius: 50%;
-      border: 8px solid #eab308;
-      display: grid;
-      place-items: center;
-      font-size: 2rem;
-      font-weight: 700;
-      background: conic-gradient(#dc2626 0 45deg, #111827 45deg 90deg, #dc2626 90deg 135deg, #111827 135deg 180deg, #dc2626 180deg 225deg, #111827 225deg 270deg, #dc2626 270deg 315deg, #111827 315deg 360deg);
-      transition: transform 1.4s cubic-bezier(0.18, 0.89, 0.32, 1);
-    }
-    .wheel span {
-      background: rgba(15, 23, 42, 0.88);
-      padding: 10px 16px;
-      border-radius: 999px;
-    }
-    .actions {
+      background: radial-gradient(circle at top, #172240 0%, var(--bg) 60%);
+      color: var(--text);
+      padding: 16px;
       display: flex;
-      gap: 10px;
       justify-content: center;
-      margin-top: 14px;
+      min-height: 100vh;
+    }
+    .app {
+      width: 100%;
+      max-width: 560px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    h1 { margin: 0; font-size: 1.35rem; letter-spacing: 0.2px; }
+    .sub { margin: 3px 0 0; color: var(--muted); font-size: 0.86rem; }
+    .pill {
+      background: rgba(234, 179, 8, 0.14);
+      color: #fde047;
+      border: 1px solid rgba(234, 179, 8, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .wheel-wrap {
+      position: relative;
+      width: 250px;
+      height: 250px;
+      margin: 8px auto 14px;
+      display: grid;
+      place-items: center;
+    }
+    .pointer {
+      position: absolute;
+      top: -8px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 12px solid transparent;
+      border-right: 12px solid transparent;
+      border-top: 24px solid var(--gold);
+      filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.6));
+      z-index: 5;
+    }
+    canvas#wheel {
+      width: 250px;
+      height: 250px;
+      border-radius: 50%;
+      border: 5px solid var(--gold);
+      box-shadow: 0 0 0 4px #090d1a, 0 12px 30px rgba(0, 0, 0, 0.55);
+    }
+    .center-hub {
+      position: absolute;
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      background: var(--panel);
+      border: 3px solid var(--gold);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 4;
+      box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.7);
+    }
+    .center-num { font-size: 1.7rem; font-weight: 800; line-height: 1; }
+    .center-color {
+      margin-top: 3px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--black);
+    }
+    .center-color.red { background: var(--red); }
+    .center-color.green { background: var(--green); }
+    .meta-bar {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      text-align: center;
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
     }
     button {
       border: 0;
-      border-radius: 10px;
-      padding: 12px 18px;
-      font-size: 1rem;
-      font-weight: 600;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-weight: 700;
+      font-size: 0.95rem;
       cursor: pointer;
+      color: #fff;
+      transition: transform 0.08s ease, opacity 0.2s ease;
     }
-    #spinBtn { background: #eab308; color: #0f172a; }
-    #shareBtn { background: #38bdf8; color: #0f172a; }
-    #status { min-height: 24px; margin-top: 12px; color: #cbd5e1; font-size: 0.92rem; }
+    button:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-1x { background: #2563eb; }
+    .btn-10x { background: #9333ea; }
+    .btn-share { background: #0f766e; width: 100%; margin-bottom: 14px; }
+    .btn-clear { background: #334155; padding: 6px 10px; font-size: 0.8rem; border-radius: 8px; }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 7px;
+      margin-bottom: 14px;
+      text-align: center;
+    }
+    .stat {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 9px 6px;
+      border-radius: 10px;
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+    .stat strong { display: block; font-size: 1.08rem; color: var(--text); margin-bottom: 2px; }
+    .batch-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      display: none;
+    }
+    .batch-box.active { display: block; }
+    .batch-title { font-size: 0.82rem; color: #fde047; font-weight: 700; margin-bottom: 8px; }
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .section-head h2 { margin: 0; font-size: 1rem; }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      min-height: 46px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 10px;
+      border-radius: 12px;
+    }
+    .chip {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      background: var(--black);
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+    .chip.red { background: var(--red); }
+    .chip.green { background: var(--green); }
   </style>
 </head>
 <body>
-  <main class="card">
-    <h1>Roulette</h1>
-    <div class="wheel" id="wheel"><span id="result">--</span></div>
-
-    <div class="actions">
-      <button id="spinBtn" type="button">Spin</button>
-      <button id="shareBtn" type="button">Share</button>
+  <div class="app">
+    <div class="top">
+      <div>
+        <h1>European Roulette PWA</h1>
+        <p class="sub">Single-Zero (0–36) • Wheel, 1x &amp; 10x Batch, Stats &amp; Share</p>
+      </div>
+      <span class="pill">0–36 EU</span>
     </div>
-    <p id="status" aria-live="polite"></p>
-  </main>
+
+    <div class="wheel-wrap">
+      <div class="pointer" aria-hidden="true"></div>
+      <canvas id="wheel" width="500" height="500"></canvas>
+      <div class="center-hub">
+        <div id="centerNum" class="center-num">--</div>
+        <div id="centerColor" class="center-color">READY</div>
+      </div>
+    </div>
+
+    <div id="metaText" class="meta-bar">1x Spin या 10x Spin दबाएं</div>
+
+    <div class="controls">
+      <button id="btn1x" class="btn-1x" onclick="runSpin(1)">1x Spin</button>
+      <button id="btn10x" class="btn-10x" onclick="runSpin(10)">10x Spin</button>
+    </div>
+    <button class="btn-share" onclick="shareResults()">Share Results</button>
+
+    <div id="batchBox" class="batch-box">
+      <div class="batch-title">Last 10x Batch</div>
+      <div id="batchChips" class="chips" style="padding:0;border:0;background:transparent;min-height:auto;"></div>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><strong id="redCount">0</strong>Red</div>
+      <div class="stat"><strong id="blackCount">0</strong>Black</div>
+      <div class="stat"><strong id="greenCount">0</strong>Green</div>
+      <div class="stat"><strong id="oddCount">0</strong>Odd</div>
+      <div class="stat"><strong id="evenCount">0</strong>Even</div>
+    </div>
+
+    <div class="section-head">
+      <h2>History (Last 50)</h2>
+      <button class="btn-clear" onclick="clearHistory()">Clear</button>
+    </div>
+    <div id="history" class="chips"></div>
+  </div>
 
   <script>
-    const slots = [
-      { label: "0", color: "Green" },
-      { label: "32", color: "Red" },
-      { label: "15", color: "Black" },
-      { label: "19", color: "Red" },
-      { label: "4", color: "Black" },
-      { label: "21", color: "Red" },
-      { label: "2", color: "Black" },
-      { label: "25", color: "Red" }
+    const WHEEL_ORDER = [
+      0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10,
+      5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26
     ];
-
-    const wheel = document.getElementById("wheel");
-    const resultEl = document.getElementById("result");
-    const spinBtn = document.getElementById("spinBtn");
-    const shareBtn = document.getElementById("shareBtn");
-    const statusEl = document.getElementById("status");
+    const RED_NUMS = new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
+    const canvas = document.getElementById("wheel");
+    const ctx = canvas.getContext("2d");
+    const sliceAngle = (Math.PI * 2) / WHEEL_ORDER.length;
 
     let rotation = 0;
-    let lastResult = "";
+    let isSpinning = false;
+    let history = [];
 
-    spinBtn.addEventListener("click", () => {
-      const idx = Math.floor(Math.random() * slots.length);
-      const picked = slots[idx];
-      rotation += 720 + idx * 45;
-      wheel.style.transform = `rotate(${rotation}deg)`;
+    function getColor(n) {
+      if (n === 0) return "green";
+      return RED_NUMS.has(n) ? "red" : "black";
+    }
 
-      setTimeout(() => {
-        lastResult = `${picked.color} ${picked.label}`;
-        resultEl.textContent = picked.label;
-        statusEl.textContent = `Result: ${lastResult}`;
-      }, 1420);
-    });
+    function drawWheel() {
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      const r = canvas.width / 2 - 6;
 
-    shareBtn.addEventListener("click", async () => {
-      const text = lastResult
-        ? `Mera Roulette result: ${lastResult}!`
-        : "Mera Roulette PWA app check karo!";
-      const shareData = {
-        title: "Roulette PWA",
-        text,
-        url: window.location.href
-      };
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (let i = 0; i < WHEEL_ORDER.length; i++) {
+        const n = WHEEL_ORDER[i];
+        const start = rotation + i * sliceAngle - Math.PI / 2 - sliceAngle / 2;
+        const end = start + sliceAngle;
+        const color = getColor(n);
 
-      if (navigator.share) {
-        try {
-          await navigator.share(shareData);
-          statusEl.textContent = "Share ho gaya.";
-        } catch (err) {
-          if (err && err.name !== "AbortError") {
-            statusEl.textContent = "Share nahi ho saka.";
-          }
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, r, start, end);
+        ctx.closePath();
+        ctx.fillStyle = color === "green" ? "#16a34a" : (color === "red" ? "#dc2626" : "#1e293b");
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,0.22)";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(start + sliceAngle / 2);
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "bold 18px system-ui, sans-serif";
+        ctx.fillText(String(n), r - 14, 6);
+        ctx.restore();
+      }
+    }
+
+    function spinToNumber(targetNum, durationMs, onDone) {
+      const idx = WHEEL_ORDER.indexOf(targetNum);
+      const targetAngleMod = (-idx * sliceAngle) % (Math.PI * 2);
+      const currentMod = rotation % (Math.PI * 2);
+      let delta = targetAngleMod - currentMod;
+      if (delta < 0) delta += Math.PI * 2;
+      const extraSpins = 5 * Math.PI * 2;
+      const startRot = rotation;
+      const endRot = rotation + extraSpins + delta;
+      const startTime = performance.now();
+
+      function frame(now) {
+        const t = Math.min(1, (now - startTime) / durationMs);
+        const eased = 1 - Math.pow(1 - t, 3);
+        rotation = startRot + (endRot - startRot) * eased;
+        drawWheel();
+        if (t < 1) {
+          requestAnimationFrame(frame);
+        } else {
+          rotation = endRot % (Math.PI * 2);
+          drawWheel();
+          onDone();
         }
-        return;
+      }
+      requestAnimationFrame(frame);
+    }
+
+    function setBusy(busy) {
+      isSpinning = busy;
+      document.getElementById("btn1x").disabled = busy;
+      document.getElementById("btn10x").disabled = busy;
+    }
+
+    function runSpin(count) {
+      if (isSpinning) return;
+      setBusy(true);
+
+      const batch = [];
+      for (let i = 0; i < count; i++) {
+        const n = Math.floor(Math.random() * 37);
+        const color = getColor(n);
+        const parity = n === 0 ? "Zero" : (n % 2 === 0 ? "Even" : "Odd");
+        const range = n === 0 ? "Zero" : (n <= 18 ? "Low (1–18)" : "High (19–36)");
+        batch.push({ n, color, parity, range });
       }
 
-      try {
-        await navigator.clipboard.writeText(`${text} ${window.location.href}`);
-        statusEl.textContent = "Link copy ho gaya!";
-      } catch {
-        statusEl.textContent = "Copy nahi ho saka.";
-      }
-    });
+      const finalItem = batch[batch.length - 1];
+      const duration = count === 1 ? 1400 : 1100;
 
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      spinToNumber(finalItem.n, duration, () => {
+        for (const item of batch) history.unshift(item);
+        history = history.slice(0, 50);
+
+        const hubColor = document.getElementById("centerColor");
+        hubColor.className = "center-color " + finalItem.color;
+        hubColor.textContent = finalItem.color.toUpperCase();
+        document.getElementById("centerNum").textContent = finalItem.n;
+
+        document.getElementById("metaText").textContent =
+          count === 1
+            ? `${finalItem.n} • ${finalItem.color.toUpperCase()} • ${finalItem.parity} • ${finalItem.range}`
+            : `10x Complete — Last: ${finalItem.n} (${finalItem.color.toUpperCase()})`;
+
+        const batchBox = document.getElementById("batchBox");
+        const batchChips = document.getElementById("batchChips");
+        if (count === 10) {
+          batchBox.classList.add("active");
+          batchChips.innerHTML = batch
+            .map(x => `<span class="chip ${x.color}">${x.n} (${x.color[0].toUpperCase()})</span>`)
+            .join("");
+        } else {
+          batchBox.classList.remove("active");
+        }
+
+        renderStatsAndHistory();
+        setBusy(false);
       });
+    }
+
+    function renderStatsAndHistory() {
+      let r = 0, b = 0, g = 0, odd = 0, even = 0;
+      for (const item of history) {
+        if (item.color === "red") r++;
+        else if (item.color === "black") b++;
+        else g++;
+        if (item.n !== 0) {
+          if (item.n % 2 === 0) even++;
+          else odd++;
+        }
+      }
+      document.getElementById("redCount").textContent = r;
+      document.getElementById("blackCount").textContent = b;
+      document.getElementById("greenCount").textContent = g;
+      document.getElementById("oddCount").textContent = odd;
+      document.getElementById("evenCount").textContent = even;
+
+      document.getElementById("history").innerHTML = history
+        .map(item => `<span class="chip ${item.color}">${item.n} (${item.color[0].toUpperCase()})</span>`)
+        .join("");
+    }
+
+    function clearHistory() {
+      if (isSpinning) return;
+      history = [];
+      document.getElementById("batchBox").classList.remove("active");
+      document.getElementById("centerNum").textContent = "--";
+      const hubColor = document.getElementById("centerColor");
+      hubColor.className = "center-color";
+      hubColor.textContent = "READY";
+      document.getElementById("metaText").textContent = "1x Spin या 10x Spin दबाएं";
+      renderStatsAndHistory();
+    }
+
+    async function shareResults() {
+      if (!history.length) return alert("पहले कम से कम 1 spin करें।");
+      const last10 = history.slice(0, 10).map(x => `${x.n}[${x.color[0].toUpperCase()}]`).join(", ");
+      const text = `European Roulette PWA (0-36): ${last10}`;
+      if (navigator.share) {
+        await navigator.share({ title: "European Roulette PWA", text, url: location.href });
+      } else if (navigator.clipboard) {
+        await navigator.clipboard.writeText(text);
+        alert("Results copy हो गए!");
+      }
+    }
+
+    drawWheel();
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
     }
   </script>
 </body>
